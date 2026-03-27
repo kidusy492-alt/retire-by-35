@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Retire By 35 Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+<script src="https://unpkg.com/recharts@2.8.0/umd/Recharts.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#060D1A;font-family:'Segoe UI',sans-serif;color:#F9FAFB;min-height:100vh}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#060D1A}::-webkit-scrollbar-thumb{background:#1e2d47;border-radius:3px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fi{animation:fadeIn 0.3s ease}
+</style>
+</head>
+<body><div id="root"></div>
+<script type="text/babel">
+const {useState}=React;
+const {LineChart,Line,AreaChart,Area,BarChart,Bar,PieChart,Pie,Cell,XAxis,YAxis,CartesianGrid,Tooltip,Legend,ResponsiveContainer}=Recharts;
+const C={bg:'#060D1A',card:'#0D1B2E',card2:'#0F2744',border:'#1A3355',gold:'#F5A623',teal:'#00D4C8',green:'#22C55E',red:'#EF4444',purple:'#8B5CF6',blue:'#3B82F6',gray:'#6B7280',lgray:'#94A3B8',navy:'#0F172A'};
+const fmt=n=>n>=1000000?'$'+(n/1000000).toFixed(1)+'M':n>=1000?'$'+Math.round(n/1000)+'K':'$'+n;
+function compound(m,mo,r=0.08){const rm=r/12;return m*((Math.pow(1+rm,mo)-1)/rm)}
+function fv(pv,y,r=0.08){return pv*Math.pow(1+r,y)}
+function generateData(){
+  const data=[];let portfolio=0;
+  for(let age=26;age<=45;age++){
+    if(age<27)portfolio=compound(1000,12);
+    else if(age<35)portfolio=fv(portfolio,1)+compound(1583,12);
+    else portfolio=fv(portfolio,1)+compound(1500,12);
+    let se=0,s2e=0,re=0;
+    if(age>=30){const y=age-30;const l=240000*Math.max(0,1-y/10);se=Math.min(350000,300000+y*5000)-l;}
+    if(age>=40)se=350000;
+    if(age>=36){const y=age-36;const l=230000*Math.max(0,1-y/10);s2e=Math.min(330000,300000+y*5000)-l;}
+    if(age>=38)re=60000+(age-38)*10000;
+    const eng=age<35?4600:age<40?5200:6000;
+    const her=age<33?3400:age<35?2000:0;
+    const s1=age<30?0:Math.min(8000,3500+(age-30)*750);
+    const s2=age<36?0:Math.min(7000,2000+(age-36)*1000);
+    const rei=age<38?0:1500;
+    const pi=age>=35?Math.round(portfolio*0.04/12):0;
+    const tp=Math.round(s1+s2+rei+pi);
+    data.push({age,portfolio:Math.round(portfolio),se:Math.round(se),s2e:Math.round(s2e),re:Math.round(re),
+      nw:Math.round(portfolio+se+s2e+re),eng,her,s1:Math.round(s1),s2:Math.round(s2),rei,pi,tp,ti:Math.round(eng+her+tp)});
+  }
+  return data;
+}
+const DATA=generateData();
+const d35=DATA.find(d=>d.age===35),d40=DATA.find(d=>d.age===40);
+
+const PHASES=[
+{id:0,label:'Phase 0',sub:'Months 1-4',color:'#EF4444',icon:'💳',headline:'Kill the Credit Card',
+goal:'Eliminate $6,000 credit card debt at ~20% interest. Most expensive debt you have. Every day it exists it costs you money.',
+what:['Put $1,800/month toward credit card on top of minimums','Start $500/month emergency fund simultaneously','Begin $500/month VOO investments — never stop even while killing debt','Begin $500/month Roth IRA contributions combined','Start $500/month gas station fund — build the habit early'],
+achieve:'Credit card $0. Emergency fund $3,200. Gas station fund started at $2,000. Investment portfolio started at $2,000.',
+milestones:['Month 1: First $1,800 hits credit card','Month 2: Balance below $3,000','Month 4: Credit card GONE','Month 4: $3,200 emergency fund built','Month 4: Gas station fund started'],
+warning:'Your student loan at 12% interest is next. Do not delay after the credit card is gone.',
+income:[{l:'Combined net income',v:8000}],
+expenses:[{l:'Rent',v:1300},{l:'Food',v:600},{l:'Your car',v:250},{l:'Her car',v:550},{l:'Utilities/phone',v:300},{l:'Your loan min',v:230},{l:'Her loan min',v:100},{l:'Misc',v:300}],
+allocs:[{l:'Credit card payoff',v:1800,c:'#EF4444'},{l:'Emergency fund',v:800,c:'#00D4C8'},{l:'Gas station fund',v:500,c:'#F5A623'},{l:'VOO/QQQ investments',v:500,c:'#3B82F6'},{l:'Roth IRA combined',v:500,c:'#8B5CF6'},{l:'Buffer',v:270,c:'#6B7280'}]},
+{id:1,label:'Phase 1',sub:'Months 5-11',color:'#00D4C8',icon:'🎓',headline:'Kill Your Student Loan',
+goal:'Eliminate $15,000 student loan at 12% interest. Redirect the full $1,800 that was killing the credit card directly to this loan. Gone in about 8 months.',
+what:['Redirect $1,800 from credit card payoff to student loan','$230 minimum + $1,800 extra = $2,030/month on loan','Finish building emergency fund to $8,000 target','Increase gas station fund to $800/month','Increase VOO investments to $700/month'],
+achieve:'Student loan $0. Emergency fund full at $8,000. Gas station fund at $7,600. Portfolio at $9,800. Zero consumer debt.',
+milestones:['Month 5: $2,030/month hits loan','Month 8: Student loan GONE','Month 11: Emergency fund $8,000','Month 11: Gas station fund $7,600','Month 11: Portfolio $9,800'],
+warning:'Once loan is gone redirect everything to gas station fund. Do not inflate lifestyle.',
+income:[{l:'Combined net income',v:8000}],
+expenses:[{l:'Rent',v:1300},{l:'Food',v:600},{l:'Your car',v:250},{l:'Her car',v:550},{l:'Utilities/phone',v:300},{l:'Her loan min',v:100},{l:'Misc',v:300}],
+allocs:[{l:'Your loan aggressive',v:2030,c:'#00D4C8'},{l:'Emergency fund finish',v:400,c:'#00D4C8'},{l:'Gas station fund',v:800,c:'#F5A623'},{l:'VOO/QQQ',v:700,c:'#3B82F6'},{l:'Roth IRA',v:500,c:'#8B5CF6'},{l:'Buffer',v:170,c:'#6B7280'}]},
+{id:2,label:'Phase 2',sub:'Months 12-36',color:'#F5A623',icon:'⛽',headline:'Stack the Gas Station Fund',
+goal:'Build $67,600 for the gas station down payment over 24 months. This is the most critical phase. Every available dollar goes toward the business fund while investments keep compounding.',
+what:['$2,500/month directly to gas station fund — primary goal','$1,000/month to VOO/QQQ brokerage','$583/month to Roth IRA combined — on track for annual max','$400/month extra to her student loan on top of minimums','No lifestyle upgrades. Live like you are still in retail.','Learn gas station operations every day at your current job'],
+achieve:'$67,600 in gas station fund. Portfolio at $35,000+. Her loan down to ~$30,000. SBA loan application ready.',
+milestones:['Month 12: Fund hits $10K','Month 18: Fund hits $25K','Month 24: Fund hits $42K','Month 30: Fund hits $55K','Month 36: Fund hits $67,600 — SBA READY'],
+warning:'Check her car loan interest rate. If above 10% pay it off aggressively before stacking station fund.',
+income:[{l:'Combined net income',v:8000}],
+expenses:[{l:'Rent',v:1300},{l:'Food',v:600},{l:'Your car',v:250},{l:'Her car',v:550},{l:'Utilities/phone',v:300},{l:'Her loan min+extra',v:500},{l:'Misc',v:300}],
+allocs:[{l:'Gas station fund',v:2500,c:'#F5A623'},{l:'VOO/QQQ investments',v:1000,c:'#3B82F6'},{l:'Roth IRA',v:583,c:'#8B5CF6'},{l:'Her loan extra',v:400,c:'#94A3B8'},{l:'Buffer',v:217,c:'#6B7280'}]},
+{id:3,label:'Phase 3',sub:'Age 29-30',color:'#8B5CF6',icon:'🏪',headline:'Buy the Gas Station',
+goal:'Use $50-60K as SBA down payment for an existing gas station priced $250,000-$350,000. SBA 7(a) loan is the government-backed loan specifically designed for buying small businesses.',
+what:['Search for existing stations for sale — use business brokers','Target stations generating $50,000-$100,000 net profit annually','Apply for SBA 7(a) loan — your income history and down payment qualifies you','SBA loan: $200-290K at 7% over 10 years = $2,300-3,200/month payment','Learn every supplier relationship and contract from current owner','Retain existing staff — do not try to run it alone from day one'],
+achieve:'You are a business owner. Station generates $3,500-5,000/month net Year 1. Combined income hits $11,500+/month.',
+milestones:['Age 29: SBA application submitted','Age 30: Station purchased — keys in hand','Month 3: Operations running smoothly','Year 1: Station generating $3,500+/month','Year 2: Optimized to $5,000+/month'],
+warning:'Station MUST be bought BEFORE she slows down or stops working. Business income replaces her salary — not the other way around.',
+income:[{l:'Engineering salary net',v:4600},{l:'Her income net',v:3400},{l:'Station net profit Year 1',v:3500}],
+expenses:[{l:'Living expenses',v:3630},{l:'SBA loan payment',v:2700},{l:'Her student loan extra',v:600}],
+allocs:[{l:'VOO/QQQ investments',v:1000,c:'#3B82F6'},{l:'Roth IRA',v:583,c:'#8B5CF6'},{l:'Buffer/reinvest',v:887,c:'#6B7280'}]},
+{id:4,label:'Phase 4',sub:'Age 30-33 (Her 34-37)',color:'#3B82F6',icon:'👶',headline:'Grow the Business + Baby',
+goal:'Optimize operations, grow profits year over year, pay down her loan, and have your baby — in that order. The station being profitable is what makes the baby affordable.',
+what:['Optimize station — pricing, supplier negotiations, ATM income, lottery','Station profit grows from $3,500 to $6,000+/month by Year 3','Her student loan gets $600+/month extra — gone by age 32-33','Baby arrives (she is ~35-36) — station income covers maternity leave gap','If she slows down: engineering + station = $8,100/month, comfortable on one income','Never stop VOO/Roth contributions even with baby expenses'],
+achieve:'Her student loan paid off. Station at $6,000+/month. Baby here. Engineering starting to feel optional. Net worth approaching $300,000.',
+milestones:['Age 30: Station Year 1 profitable','Age 31-32 (she is 35-36): Baby arrives','Age 32: Her student loan GONE','Age 33: Station hitting $6,000+/month','Age 33: Engineering starts feeling optional'],
+warning:'Childcare in Tampa runs $1,200-1,500/month. Still affordable with station income if she goes back to work.',
+income:[{l:'Engineering salary net',v:4600},{l:'Her income reducing',v:2500},{l:'Station net profit',v:5500}],
+expenses:[{l:'Living expenses with baby',v:5000},{l:'SBA loan payment',v:2700},{l:'Her loan finishing',v:400},{l:'Baby expenses',v:800}],
+allocs:[{l:'VOO/QQQ investments',v:1000,c:'#3B82F6'},{l:'Roth IRA',v:583,c:'#8B5CF6'},{l:'Buffer',v:1117,c:'#6B7280'}]},
+{id:5,label:'Phase 5',sub:'Age 33-35',color:'#22C55E',icon:'🎯',headline:'Engineering Becomes Optional',
+goal:'By 33 the station covers your living expenses. By 35 the station covers both of you. Engineering is a choice not a requirement. This is the finish line.',
+what:['Station generating $6,000-8,000/month net — covers all living expenses','Engineering salary becomes pure investment fuel if you keep it','Portfolio compounding for 9 years — approaching $230,000','SBA loan has 5 years remaining — station equity building fast','Start planning Station 2 — funded by Station 1 cash flow','Consider real estate as next investment after Station 2'],
+achieve:'Net worth ~$440,000. Monthly passive income $5,500-8,000 without working. Engineering optional. Work is a choice. The plan worked.',
+milestones:['Age 33: Engineering optional','Age 34: Station 2 planning begins','Age 35: NET WORTH ~$440,000','Age 35: PASSIVE INCOME $5,500-8,000/month','Age 35: RETIRED — work is a choice'],
+warning:'Do not stop investing when you hit the goal. The expansion phase 35-45 is where generational wealth is built.',
+income:[{l:'Station net profit',v:7000},{l:'Engineering optional',v:4600},{l:'Portfolio income 4%',v:770}],
+expenses:[{l:'Living expenses upgraded',v:5500},{l:'SBA loan 5 years left',v:2700}],
+allocs:[{l:'VOO/QQQ investments',v:1500,c:'#3B82F6'},{l:'Station 2 fund',v:1500,c:'#F5A623'},{l:'Buffer',v:1170,c:'#6B7280'}]},
+{id:6,label:'Expansion',sub:'Age 35-45',color:'#F5A623',icon:'🚀',headline:'Generational Wealth — Station 2, Real Estate, Portfolio',
+goal:'Retire by 35 was Phase 1. The expansion phase is where you go from comfortable to wealthy. Each asset funds the next. By 40 you are a millionaire.',
+what:['Age 35-38: Buy Station 2 using Station 1 cash flow — no SBA needed','Use mentorship model: trusted employee gets ownership stake and runs it','Age 37-40: Buy first real estate — small multifamily or commercial near station','Portfolio at 40: $280-320K after 14 years of compounding — $11-13K/year passive','Two stations generating $12-16K/month combined by age 40','Your children inherit assets — not debt'],
+achieve:'Net worth ~$1,000,000 by age 40. Monthly passive income $14,500-20,000. True generational wealth.',
+milestones:['Age 36: Station 2 purchased','Age 38: Real estate acquired','Age 40: NET WORTH ~$1,000,000','Age 40: PASSIVE INCOME $14,500-20,000/month','Age 40: MILLIONAIRE'],
+warning:'Do not try to run both stations yourself. Build systems and people, not just assets.',
+income:[{l:'Station 1 net profit',v:8000},{l:'Station 2 net profit',v:6000},{l:'Real estate net',v:1500},{l:'Portfolio income',v:1000},{l:'Engineering if chosen',v:5500}],
+expenses:[{l:'Living expenses upgraded',v:6000},{l:'Station 2 SBA loan',v:2700},{l:'Real estate mortgage',v:1200}],
+allocs:[{l:'Continued investments',v:2000,c:'#3B82F6'},{l:'Buffer/lifestyle',v:2100,c:'#6B7280'}]},
+];
+
+const Card=({children,border,style:sx={}})=>(
+<div style={{background:'#0D1B2E',border:'1px solid '+(border||'#1A3355'),borderRadius:12,padding:16,...sx}}>{children}</div>
+);
+const Tip=({color,label,value})=>(
+<div style={{flex:1,minWidth:100,background:'#0F2744',borderRadius:10,padding:'12px 14px',borderTop:'3px solid '+color,textAlign:'center'}}>
+<div style={{fontSize:19,fontWeight:800,color,fontFamily:'monospace'}}>{value}</div>
+<div style={{fontSize:9,color:'#6B7280',fontWeight:700,marginTop:3}}>{label}</div>
+</div>
+);
+const CT=({active,payload,label})=>{
+if(!active||!payload?.length)return null;
+return(<div style={{background:'#0F172A',border:'1px solid #1A3355',borderRadius:10,padding:'10px 14px'}}>
+<div style={{fontWeight:700,color:'#fff',marginBottom:5}}>Age {label}</div>
+{payload.map((p,i)=><div key={i} style={{fontSize:11,color:p.color,marginBottom:2}}>{p.name}: {fmt(p.value)}</div>)}
+</div>);
+};
+
+const PhaseDetail=({p})=>{
+const ti=p.income.reduce((a,x)=>a+x.v,0);
+const te=p.expenses.reduce((a,x)=>a+x.v,0);
+const ta=p.allocs.reduce((a,x)=>a+x.v,0);
+return(<div className="fi">
+<div style={{background:'linear-gradient(135deg,'+p.color+'22,#0D1B2E)',border:'1px solid '+p.color+'55',borderRadius:12,padding:18,marginBottom:14}}>
+<div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+<span style={{fontSize:30}}>{p.icon}</span>
+<div><div style={{fontWeight:800,color:p.color,fontSize:17,marginBottom:4}}>{p.headline}</div>
+<div style={{color:'#CBD5E1',fontSize:11,lineHeight:1.7}}>{p.goal}</div></div>
+</div></div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:14}}>
+<Card border={p.color+'44'}>
+<div style={{fontWeight:700,color:p.color,marginBottom:8,fontSize:11}}>WHAT TO DO</div>
+{p.what.map((w,i)=>(
+<div key={i} style={{display:'flex',gap:8,padding:'5px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{color:p.color,flexShrink:0,fontSize:10}}>▸</span>
+<span style={{fontSize:11,color:'#CBD5E1',lineHeight:1.5}}>{w}</span>
+</div>
+))}
+</Card>
+<Card border='#22C55E44'>
+<div style={{fontWeight:700,color:'#22C55E',marginBottom:8,fontSize:11}}>MILESTONES</div>
+{p.milestones.map((m,i)=>(
+<div key={i} style={{display:'flex',gap:8,padding:'5px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{color:'#22C55E',flexShrink:0}}>✓</span>
+<span style={{fontSize:11,color:'#CBD5E1',lineHeight:1.5}}>{m}</span>
+</div>
+))}
+<div style={{marginTop:10,background:'#22C55E11',border:'1px solid #22C55E33',borderRadius:8,padding:10}}>
+<div style={{fontSize:10,color:'#22C55E',fontWeight:700,marginBottom:3}}>WHAT YOU ACHIEVE</div>
+<div style={{fontSize:11,color:'#CBD5E1',lineHeight:1.5}}>{p.achieve}</div>
+</div>
+</Card>
+</div>
+<Card style={{marginBottom:14}}>
+<div style={{fontWeight:700,color:'#fff',marginBottom:12,fontSize:12}}>MONTHLY BUDGET BREAKDOWN</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
+<div>
+<div style={{fontSize:10,fontWeight:700,color:'#22C55E',marginBottom:7}}>INCOME</div>
+{p.income.map((x,i)=>(
+<div key={i} style={{display:'flex',justifyContent:'space-between',padding:'5px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{fontSize:11,color:'#94A3B8'}}>{x.l}</span>
+<span style={{fontSize:11,fontWeight:700,color:'#22C55E'}}>${x.v.toLocaleString()}</span>
+</div>
+))}
+<div style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}>
+<span style={{fontSize:12,fontWeight:800,color:'#fff'}}>TOTAL</span>
+<span style={{fontSize:13,fontWeight:800,color:'#22C55E'}}>${ti.toLocaleString()}</span>
+</div>
+</div>
+<div>
+<div style={{fontSize:10,fontWeight:700,color:'#EF4444',marginBottom:7}}>EXPENSES</div>
+{p.expenses.map((x,i)=>(
+<div key={i} style={{display:'flex',justifyContent:'space-between',padding:'5px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{fontSize:11,color:'#94A3B8'}}>{x.l}</span>
+<span style={{fontSize:11,color:'#94A3B8'}}>${x.v.toLocaleString()}</span>
+</div>
+))}
+<div style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}>
+<span style={{fontSize:12,fontWeight:800,color:'#fff'}}>TOTAL</span>
+<span style={{fontSize:13,fontWeight:800,color:'#EF4444'}}>${te.toLocaleString()}</span>
+</div>
+<div style={{display:'flex',justifyContent:'space-between',padding:'5px 6px',background:'#22C55E11',borderRadius:6}}>
+<span style={{fontSize:11,fontWeight:700,color:'#22C55E'}}>SURPLUS</span>
+<span style={{fontSize:12,fontWeight:800,color:'#22C55E'}}>${(ti-te).toLocaleString()}</span>
+</div>
+</div>
+<div>
+<div style={{fontSize:10,fontWeight:700,color:p.color,marginBottom:7}}>ALLOCATION</div>
+{p.allocs.map((x,i)=>(
+<div key={i} style={{display:'flex',justifyContent:'space-between',padding:'5px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{fontSize:11,color:x.c,fontWeight:600}}>{x.l}</span>
+<span style={{fontSize:11,fontWeight:700,color:x.c}}>${x.v.toLocaleString()}</span>
+</div>
+))}
+<div style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}>
+<span style={{fontSize:12,fontWeight:800,color:'#fff'}}>TOTAL</span>
+<span style={{fontSize:13,fontWeight:800,color:p.color}}>${ta.toLocaleString()}</span>
+</div>
+</div>
+</div>
+</Card>
+{p.warning&&<div style={{background:'#1a0d00',border:'1px solid #F5A62344',borderRadius:10,padding:12,display:'flex',gap:10}}>
+<span style={{fontSize:16,flexShrink:0}}>⚠️</span>
+<div style={{fontSize:11,color:'#F5A623',lineHeight:1.6}}>{p.warning}</div>
+</div>}
+</div>);
+};
+
+function App(){
+const [tab,setTab]=useState('phases');
+const [ap,setAp]=useState(0);
+const [age,setAge]=useState(35);
+const [it,setIt]=useState('all');
+const cur=DATA.find(d=>d.age===age)||d35;
+const Tab=({id,label})=>(
+<button onClick={()=>setTab(id)} style={{background:tab===id?'#F5A623':'transparent',color:tab===id?'#000':'#94A3B8',
+border:tab===id?'none':'1px solid #1A3355',borderRadius:8,padding:'7px 16px',fontSize:12,fontWeight:700,
+cursor:'pointer',fontFamily:'Segoe UI,sans-serif',whiteSpace:'nowrap'}}>{label}</button>
+);
+return(<div style={{background:'#060D1A',minHeight:'100vh',paddingBottom:60}}>
+<div style={{background:'#0F172A',borderBottom:'1px solid #1A3355',padding:'16px 20px 12px'}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8,marginBottom:12}}>
+<div>
+<div style={{fontSize:20,fontWeight:800}}><span style={{color:'#F5A623'}}>Retire By 35</span><span style={{color:'#fff'}}> — Financial Dashboard</span></div>
+<div style={{fontSize:11,color:'#6B7280',marginTop:2}}>Kidus Dessie (26) & Partner (30) · Tampa, FL · March 2026</div>
+</div>
+<div style={{display:'flex',gap:8}}>
+<div style={{textAlign:'center',background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:10,padding:'8px 14px'}}>
+<div style={{fontSize:18,fontWeight:800,color:'#22C55E',fontFamily:'monospace'}}>{fmt(d35.nw)}</div>
+<div style={{fontSize:9,color:'#6B7280'}}>NET WORTH AT 35</div>
+</div>
+<div style={{textAlign:'center',background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:10,padding:'8px 14px'}}>
+<div style={{fontSize:18,fontWeight:800,color:'#F5A623',fontFamily:'monospace'}}>{fmt(d40.nw)}</div>
+<div style={{fontSize:9,color:'#6B7280'}}>NET WORTH AT 40</div>
+</div>
+</div>
+</div>
+<div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+<Tab id="phases" label="📋 Phases"/>
+<Tab id="networth" label="💰 Net Worth"/>
+<Tab id="income" label="📈 Income Streams"/>
+<Tab id="portfolio" label="📊 Portfolio"/>
+<Tab id="overview" label="🗺 Overview"/>
+        <Tab id="her" label="👩 Her Contribution"/>
+</div>
+</div>
+<div style={{padding:'16px 20px'}}>
+
+{tab==='phases'&&<div className="fi">
+<div style={{fontWeight:800,fontSize:14,color:'#fff',marginBottom:10}}>Click any phase to see the full plan — what to do, budget, milestones, and goals</div>
+<div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:16}}>
+{PHASES.map(p=>(
+<button key={p.id} onClick={()=>setAp(p.id)} style={{
+background:ap===p.id?p.color:'#0D1B2E',color:ap===p.id?'#000':'#fff',
+border:'1px solid '+(ap===p.id?p.color:'#1A3355'),
+borderRadius:10,padding:'10px 14px',cursor:'pointer',fontFamily:'Segoe UI,sans-serif',
+textAlign:'left',boxShadow:ap===p.id?'0 0 16px '+p.color+'44':'none',transition:'all 0.2s',minWidth:95
+}}>
+<div style={{fontSize:15,marginBottom:3}}>{p.icon}</div>
+<div style={{fontSize:11,fontWeight:800}}>{p.label}</div>
+<div style={{fontSize:9,opacity:0.8}}>{p.sub}</div>
+</button>
+))}
+</div>
+<PhaseDetail p={PHASES[ap]}/>
+</div>}
+
+{tab==='networth'&&<div className="fi">
+<div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap'}}>
+<Tip color="#22C55E" label="NET WORTH AT 35" value={fmt(d35.nw)}/>
+<Tip color="#F5A623" label="NET WORTH AT 40" value={fmt(d40.nw)}/>
+<Tip color="#00D4C8" label="STATION EQUITY AT 40" value={fmt(d40.se+d40.s2e)}/>
+<Tip color="#3B82F6" label="PORTFOLIO AT 40" value={fmt(d40.portfolio)}/>
+<Tip color="#8B5CF6" label="REAL ESTATE AT 40" value={fmt(d40.re)}/>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16,marginBottom:14}}>
+<div style={{fontWeight:700,color:'#fff',marginBottom:10,fontSize:13}}>Explore by Age</div>
+<div style={{display:'flex',gap:5,flexWrap:'wrap',marginBottom:14}}>
+{DATA.filter(d=>d.age%2===0).map(d=>(
+<button key={d.age} onClick={()=>setAge(d.age)} style={{
+background:age===d.age?'#22C55E':'transparent',color:age===d.age?'#000':'#94A3B8',
+border:'1px solid '+(age===d.age?'#22C55E':'#1A3355'),
+borderRadius:7,padding:'4px 10px',fontSize:11,fontWeight:700,cursor:'pointer',fontFamily:'Segoe UI,sans-serif'
+}}>Age {d.age}</button>
+))}
+</div>
+<div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
+{[{l:'Net Worth',v:cur.nw,c:'#22C55E'},{l:'Portfolio',v:cur.portfolio,c:'#3B82F6'},
+{l:'Station 1 Equity',v:cur.se,c:'#F5A623'},{l:'Station 2 Equity',v:cur.s2e,c:'#8B5CF6'},
+{l:'Real Estate',v:cur.re,c:'#00D4C8'},{l:'Monthly Passive',v:cur.tp,c:'#22C55E'},
+{l:'Annual Passive',v:cur.tp*12,c:'#22C55E'},{l:'Total Income/mo',v:cur.ti,c:'#00D4C8'}
+].map((s,i)=>(
+<div key={i} style={{background:'#0F2744',borderRadius:8,padding:'10px 12px',borderTop:'2px solid '+s.c}}>
+<div style={{fontSize:16,fontWeight:800,color:s.c,fontFamily:'monospace'}}>{fmt(s.v)}</div>
+<div style={{fontSize:9,color:'#6B7280',marginTop:2,fontWeight:600}}>{s.l}</div>
+</div>
+))}
+</div>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16,marginBottom:14}}>
+<div style={{fontWeight:700,color:'#22C55E',marginBottom:14,fontSize:14}}>Net Worth Growth — Age 26 to 45</div>
+<ResponsiveContainer width="100%" height={250}>
+<AreaChart data={DATA} margin={{top:10,right:20,left:10,bottom:5}}>
+<defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#22C55E" stopOpacity={0.35}/><stop offset="95%" stopColor="#22C55E" stopOpacity={0}/></linearGradient></defs>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={fmt}/>
+<Tooltip content={<CT/>}/>
+<Area type="monotone" dataKey="nw" name="Net Worth" stroke="#22C55E" fill="url(#nwg)" strokeWidth={2.5}/>
+</AreaChart>
+</ResponsiveContainer>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16,marginBottom:14}}>
+<div style={{fontWeight:700,color:'#00D4C8',marginBottom:14,fontSize:14}}>Net Worth Components Stacked</div>
+<ResponsiveContainer width="100%" height={240}>
+<BarChart data={DATA} margin={{top:10,right:20,left:10,bottom:5}}>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={fmt}/>
+<Tooltip content={<CT/>}/><Legend wrapperStyle={{fontSize:10,color:'#94A3B8'}}/>
+<Bar dataKey="portfolio" name="Portfolio" stackId="a" fill="#3B82F6"/>
+<Bar dataKey="se" name="Station 1" stackId="a" fill="#F5A623"/>
+<Bar dataKey="s2e" name="Station 2" stackId="a" fill="#8B5CF6"/>
+<Bar dataKey="re" name="Real Estate" stackId="a" fill="#00D4C8" radius={[4,4,0,0]}/>
+</BarChart>
+</ResponsiveContainer>
+</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+{[35,40].map(a=>{
+const d=DATA.find(x=>x.age===a);
+const pie=[{n:'Portfolio',v:d.portfolio,c:'#3B82F6'},{n:'Station 1',v:d.se,c:'#F5A623'},{n:'Station 2',v:d.s2e,c:'#8B5CF6'},{n:'Real Estate',v:d.re,c:'#00D4C8'}].filter(x=>x.v>0);
+return(<div key={a} style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16}}>
+<div style={{fontWeight:700,color:'#F5A623',marginBottom:4,fontSize:13}}>Age {a} — {fmt(d.nw)}</div>
+<ResponsiveContainer width="100%" height={180}>
+<PieChart><Pie data={pie} cx="50%" cy="50%" innerRadius={40} outerRadius={68} paddingAngle={3} dataKey="v" nameKey="n">
+{pie.map((e,i)=><Cell key={i} fill={e.c}/>)}
+</Pie><Tooltip formatter={v=>'$'+v.toLocaleString()}/><Legend wrapperStyle={{fontSize:9,color:'#94A3B8'}}/></PieChart>
+</ResponsiveContainer>
+</div>);
+})}
+</div>
+</div>}
+
+{tab==='income'&&<div className="fi">
+<div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:14}}>
+{[{id:'all',l:'All Streams'},{id:'eng',l:'Engineering'},{id:'s1',l:'Station 1'},{id:'s2',l:'Station 2'},{id:'rei',l:'Real Estate'},{id:'pi',l:'Portfolio'}].map(t=>(
+<button key={t.id} onClick={()=>setIt(t.id)} style={{
+background:it===t.id?'#00D4C8':'transparent',color:it===t.id?'#000':'#94A3B8',
+border:'1px solid '+(it===t.id?'#00D4C8':'#1A3355'),borderRadius:8,
+padding:'6px 14px',fontSize:11,fontWeight:700,cursor:'pointer',fontFamily:'Segoe UI,sans-serif'
+}}>{t.l}</button>
+))}
+</div>
+<div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap'}}>
+<Tip color="#22C55E" label="TOTAL PASSIVE AT 35" value={fmt(d35.tp)+'/mo'}/>
+<Tip color="#F5A623" label="TOTAL PASSIVE AT 40" value={fmt(d40.tp)+'/mo'}/>
+<Tip color="#00D4C8" label="ANNUAL PASSIVE AT 40" value={fmt(d40.tp*12)}/>
+<Tip color="#8B5CF6" label="TOTAL INCOME AT 40" value={fmt(d40.ti)+'/mo'}/>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16,marginBottom:14}}>
+<div style={{fontWeight:700,color:'#00D4C8',marginBottom:14,fontSize:14}}>
+{it==='all'?'All Income Streams Stacked':it==='eng'?'Engineering Salary':it==='s1'?'Gas Station 1 Income':it==='s2'?'Gas Station 2 Income':it==='rei'?'Real Estate Income':'Portfolio Income'} — Monthly
+</div>
+<ResponsiveContainer width="100%" height={270}>
+{it==='all'?
+<AreaChart data={DATA} margin={{top:10,right:20,left:10,bottom:5}}>
+<defs>
+{[['ia','#00D4C8'],['ib','#F5A623'],['ic','#8B5CF6'],['id','#3B82F6'],['ie','#22C55E']].map(([i,c])=>(
+<linearGradient key={i} id={i} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={c} stopOpacity={0.4}/><stop offset="95%" stopColor={c} stopOpacity={0}/></linearGradient>
+))}
+</defs>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={v=>'$'+v/1000+'K'}/>
+<Tooltip content={<CT/>}/><Legend wrapperStyle={{fontSize:10,color:'#94A3B8'}}/>
+<Area type="monotone" dataKey="eng" name="Engineering" stroke="#00D4C8" fill="url(#ia)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="s1" name="Station 1" stroke="#F5A623" fill="url(#ib)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="s2" name="Station 2" stroke="#8B5CF6" fill="url(#ic)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="rei" name="Real Estate" stroke="#3B82F6" fill="url(#id)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="pi" name="Portfolio" stroke="#22C55E" fill="url(#ie)" strokeWidth={2} stackId="1"/>
+</AreaChart>:
+<AreaChart data={DATA} margin={{top:10,right:20,left:10,bottom:5}}>
+<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="5%" stopColor={it==='eng'?'#00D4C8':it==='s1'?'#F5A623':it==='s2'?'#8B5CF6':it==='rei'?'#3B82F6':'#22C55E'} stopOpacity={0.4}/>
+<stop offset="95%" stopColor="#000" stopOpacity={0}/>
+</linearGradient></defs>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={v=>'$'+v.toLocaleString()}/>
+<Tooltip content={<CT/>}/>
+<Area type="monotone" dataKey={it==='eng'?'eng':it==='s1'?'s1':it==='s2'?'s2':it==='rei'?'rei':'pi'}
+name={it==='eng'?'Engineering':it==='s1'?'Station 1':it==='s2'?'Station 2':it==='rei'?'Real Estate':'Portfolio'}
+stroke={it==='eng'?'#00D4C8':it==='s1'?'#F5A623':it==='s2'?'#8B5CF6':it==='rei'?'#3B82F6':'#22C55E'}
+fill="url(#sg)" strokeWidth={2.5}/>
+</AreaChart>}
+</ResponsiveContainer>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16}}>
+<div style={{fontWeight:700,color:'#fff',marginBottom:10,fontSize:13}}>Year-by-Year Income Table</div>
+<div style={{overflowX:'auto'}}>
+<table style={{width:'100%',borderCollapse:'collapse',fontSize:11}}>
+<thead><tr style={{background:'#0F2744'}}>
+{['Age','Engineering','Station 1','Station 2','Real Estate','Portfolio','Total Passive','Total Income'].map(h=>(
+<th key={h} style={{padding:'7px 10px',textAlign:'right',color:'#F5A623',fontWeight:700,borderBottom:'2px solid #F5A623',whiteSpace:'nowrap'}}>{h}</th>
+))}
+</tr></thead>
+<tbody>
+{DATA.map((d,i)=>(
+<tr key={d.age} style={{background:i%2===0?'#0D1B2E':'#0F2744',borderLeft:d.age===35?'3px solid #F5A623':d.age===40?'3px solid #00D4C8':'none'}}>
+<td style={{padding:'6px 10px',fontWeight:d.age===35||d.age===40?800:400,color:d.age===35?'#F5A623':d.age===40?'#00D4C8':'#fff',textAlign:'right'}}>{d.age}</td>
+<td style={{padding:'6px 10px',color:'#00D4C8',textAlign:'right'}}>{fmt(d.eng)}</td>
+<td style={{padding:'6px 10px',color:d.s1>0?'#F5A623':'#6B7280',textAlign:'right'}}>{d.s1>0?fmt(d.s1):'—'}</td>
+<td style={{padding:'6px 10px',color:d.s2>0?'#8B5CF6':'#6B7280',textAlign:'right'}}>{d.s2>0?fmt(d.s2):'—'}</td>
+<td style={{padding:'6px 10px',color:d.rei>0?'#3B82F6':'#6B7280',textAlign:'right'}}>{d.rei>0?fmt(d.rei):'—'}</td>
+<td style={{padding:'6px 10px',color:d.pi>0?'#22C55E':'#6B7280',textAlign:'right'}}>{d.pi>0?fmt(d.pi):'—'}</td>
+<td style={{padding:'6px 10px',color:'#22C55E',fontWeight:700,textAlign:'right'}}>{fmt(d.tp)}</td>
+<td style={{padding:'6px 10px',color:'#fff',fontWeight:700,textAlign:'right'}}>{fmt(d.ti)}</td>
+</tr>
+))}
+</tbody>
+</table>
+</div>
+</div>
+</div>}
+
+{tab==='portfolio'&&<div className="fi">
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:14}}>
+{[{t:'Roth IRA',c:'#8B5CF6',txt:'After-tax money. Grows completely tax-free. Contributions can be withdrawn anytime — no penalty. Gains locked until age 59½. $7,000/year limit per person. Your locked retirement safety net.'},
+{t:'Brokerage (VOO/QQQ)',c:'#3B82F6',txt:'Regular investment account. No restrictions. Sell and access cash any day, any time. Pay capital gains tax only when you sell and only on the profit. Your accessible wealth.'},
+{t:'What is VOO?',c:'#00D4C8',txt:'You own a tiny piece of every major US company simultaneously — Apple, Microsoft, Amazon, Google, hundreds more. Historically averages 8-10% per year over any 10-year period. You do not pick stocks — you own everything.'},
+{t:'Can You Access The Cash?',c:'#22C55E',txt:'Brokerage: yes anytime, no questions asked. Roth IRA contributions: yes anytime. Roth IRA gains: no until age 59½. Brokerage = accessible wealth. Roth IRA = locked retirement security.'},
+].map(item=>(
+<div key={item.t} style={{background:'#0D1B2E',border:'1px solid '+item.c+'44',borderRadius:12,padding:14,borderLeft:'3px solid '+item.c}}>
+<div style={{fontWeight:700,color:item.c,marginBottom:6,fontSize:12}}>{item.t}</div>
+<div style={{fontSize:11,color:'#94A3B8',lineHeight:1.7}}>{item.txt}</div>
+</div>
+))}
+</div>
+<div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap'}}>
+<Tip color="#3B82F6" label="PORTFOLIO AT 35" value={fmt(d35.portfolio)}/>
+<Tip color="#00D4C8" label="PORTFOLIO AT 40" value={fmt(d40.portfolio)}/>
+<Tip color="#22C55E" label="ANNUAL INCOME AT 40 (4%)" value={fmt(d40.pi*12)}/>
+<Tip color="#8B5CF6" label="PORTFOLIO AT 45" value={fmt(DATA.find(d=>d.age===45).portfolio)}/>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16,marginBottom:14}}>
+<div style={{fontWeight:700,color:'#3B82F6',marginBottom:14,fontSize:14}}>Portfolio Growth — The Power of Compounding</div>
+<ResponsiveContainer width="100%" height={250}>
+<AreaChart data={DATA} margin={{top:10,right:20,left:10,bottom:5}}>
+<defs><linearGradient id="pg2" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3B82F6" stopOpacity={0.4}/><stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/></linearGradient></defs>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={fmt}/>
+<Tooltip content={<CT/>}/>
+<Area type="monotone" dataKey="portfolio" name="Portfolio Value" stroke="#3B82F6" fill="url(#pg2)" strokeWidth={2.5}/>
+</AreaChart>
+</ResponsiveContainer>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16}}>
+<div style={{fontWeight:700,color:'#fff',marginBottom:10,fontSize:13}}>Portfolio Milestones + Annual Income</div>
+{DATA.filter(d=>[26,28,30,32,35,37,40,42,45].includes(d.age)).map(d=>(
+<div key={d.age} style={{display:'flex',alignItems:'center',gap:12,padding:'7px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{fontSize:11,color:'#94A3B8',minWidth:45}}>Age {d.age}</span>
+<div style={{flex:1,background:'#1A3355',borderRadius:4,height:8,overflow:'hidden'}}>
+<div style={{background:'#3B82F6',height:8,borderRadius:4,width:Math.min(100,d.portfolio/5000)+'%'}}/>
+</div>
+<span style={{fontSize:13,fontWeight:800,color:'#3B82F6',fontFamily:'monospace',minWidth:58,textAlign:'right'}}>{fmt(d.portfolio)}</span>
+<span style={{fontSize:10,color:'#22C55E',minWidth:70,textAlign:'right'}}>{d.pi>0?'+'+fmt(d.pi*12)+'/yr':'accumulating'}</span>
+</div>
+))}
+</div>
+</div>}
+
+
+{tab==='her'&&<div className="fi">
+<div style={{fontWeight:800,fontSize:16,color:'#fff',marginBottom:4}}>Her Contribution — Two Scenarios</div>
+<div style={{fontSize:12,color:'#94A3B8',marginBottom:16}}>Both scenarios reach the same destination. Her income changes how smooth the ride is — not where you end up.</div>
+
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,marginBottom:16}}>
+<div style={{background:'#0D1B2E',border:'1px solid #00D4C844',borderRadius:12,padding:16,borderTop:'3px solid #00D4C8'}}>
+<div style={{fontWeight:800,color:'#00D4C8',fontSize:13,marginBottom:4}}>Scenario 1 — She Works Until She Is 39 (Your Age 35)</div>
+<div style={{fontSize:11,color:'#94A3B8',lineHeight:1.7,marginBottom:10}}>Full $3,400/month until she is 37 (your age 33). Slows to $2,000/month after baby at her age 35-36. Stops completely when you hit 35 and she is 39.</div>
+<div style={{fontSize:10,color:'#6B7280',fontWeight:700,marginBottom:6}}>TOTAL SHE EARNS (HER AGE 30-39)</div>
+<div style={{fontSize:26,fontWeight:800,color:'#00D4C8',fontFamily:'monospace'}}>$333,600</div>
+<div style={{fontSize:10,color:'#6B7280',marginTop:4}}>She earns age 30 to 39 (your age 26-35)</div>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #8B5CF644',borderRadius:12,padding:16,borderTop:'3px solid #8B5CF6'}}>
+<div style={{fontWeight:800,color:'#8B5CF6',fontSize:13,marginBottom:4}}>Scenario 2 — She Stops at Age 35-36 (Your Age 31-32)</div>
+<div style={{fontSize:11,color:'#94A3B8',lineHeight:1.7,marginBottom:10}}>Works full time until station is bought. Stops when baby arrives — she is 35-36, you are 31-32. Never goes back.</div>
+<div style={{fontSize:10,color:'#6B7280',fontWeight:700,marginBottom:6}}>TOTAL SHE EARNS (HER AGE 30-35)</div>
+<div style={{fontSize:26,fontWeight:800,color:'#8B5CF6',fontFamily:'monospace'}}>$163,200</div>
+<div style={{fontSize:10,color:'#6B7280',marginTop:4}}>She earns age 30 to 35 (your age 26-30)</div>
+</div>
+</div>
+
+<div style={{background:'#0d1a0d',border:'1px solid #22C55E44',borderRadius:12,padding:16,marginBottom:16}}>
+<div style={{fontWeight:800,color:'#22C55E',fontSize:14,marginBottom:8}}>The Most Important Finding</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+{[{l:'Net Worth at 35',s1:'$475,000',s2:'$475,000',diff:'$0',note:'Identical'},{l:'Passive Income at 35',s1:'$8,150/mo',s2:'$8,150/mo',diff:'$0',note:'Identical'},{l:'Retirement Goal',s1:'Achieved',s2:'Achieved',diff:'Same',note:'Both work'},].map((item,i)=>(
+<div key={i} style={{background:'#111827',borderRadius:8,padding:12,textAlign:'center'}}>
+<div style={{fontSize:10,color:'#6B7280',fontWeight:700,marginBottom:6}}>{item.l}</div>
+<div style={{fontSize:11,color:'#00D4C8',marginBottom:2}}>S1: {item.s1}</div>
+<div style={{fontSize:11,color:'#8B5CF6',marginBottom:4}}>S2: {item.s2}</div>
+<div style={{fontSize:12,fontWeight:800,color:'#22C55E'}}>{item.note}</div>
+</div>
+))}
+</div>
+</div>
+
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16,marginBottom:16}}>
+<div style={{fontWeight:700,color:'#fff',marginBottom:14,fontSize:14}}>Monthly Income Comparison — Age 26 to 45</div>
+<ResponsiveContainer width="100%" height={260}>
+<LineChart margin={{top:10,right:20,left:10,bottom:5}} data={[
+{age:26,s1:8000,s2:4600},{age:27,s1:8000,s2:4600},{age:28,s1:8000,s2:4600},
+{age:29,s1:8000,s2:4600},{age:30,s1:11500,s2:8100},{age:31,s1:12100,s2:8700},
+{age:32,s1:12700,s2:9300},{age:33,s1:12350,s2:10350},{age:34,s1:12950,s2:10950},
+{age:35,s1:13350,s2:13350},{age:36,s1:14000,s2:14000},{age:37,s1:17379,s2:17379},
+{age:40,s1:23187,s2:23187},{age:45,s1:25345,s2:25345}
+]}>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={v=>'$'+Math.round(v/1000)+'K'}/>
+<Tooltip content={<CT/>}/>
+<Legend wrapperStyle={{fontSize:10,color:'#94A3B8'}}/>
+<Line type="monotone" dataKey="s1" name="S1: Works until she is 39" stroke="#00D4C8" strokeWidth={2.5} dot={false}/>
+<Line type="monotone" dataKey="s2" name="S2: Stops at 35-36 (your age 31-32)" stroke="#8B5CF6" strokeWidth={2.5} dot={false} strokeDasharray="6 3"/>
+</LineChart>
+</ResponsiveContainer>
+<div style={{fontSize:11,color:'#6B7280',marginTop:8,fontStyle:'italic',textAlign:'center'}}>Lines converge at age 35 and stay identical forever after — both scenarios reach the same destination</div>
+</div>
+
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,marginBottom:16}}>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:14}}>
+<div style={{fontWeight:700,color:'#00D4C8',marginBottom:10,fontSize:12}}>SCENARIO 1 ADVANTAGES</div>
+{['More monthly cash during building phase — less stress','Faster debt payoff — her loan gone sooner','More buffer for emergencies age 26-35','Baby expenses fully covered with two incomes','Gas station fund builds faster','More comfortable ride to retirement'].map((item,i)=>(
+<div key={i} style={{display:'flex',gap:8,padding:'5px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{color:'#00D4C8',flexShrink:0}}>+</span>
+<span style={{fontSize:11,color:'#94A3B8'}}>{item}</span>
+</div>
+))}
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:14}}>
+<div style={{fontWeight:700,color:'#8B5CF6',marginBottom:10,fontSize:12}}>SCENARIO 2 ADVANTAGES</div>
+{['She gets her freedom earlier — age 30 not 35','Full time focus on baby during critical first years','Less stress on her — better for family health','You prove the plan works on your income alone','Engineering salary covers life at $8,100/month','Same retirement outcome — just tighter ride'].map((item,i)=>(
+<div key={i} style={{display:'flex',gap:8,padding:'5px 0',borderBottom:'1px solid #1A3355'}}>
+<span style={{color:'#8B5CF6',flexShrink:0}}>+</span>
+<span style={{fontSize:11,color:'#94A3B8'}}>{item}</span>
+</div>
+))}
+</div>
+</div>
+
+<div style={{background:'#1a0d00',border:'1px solid #F5A62344',borderRadius:12,padding:16}}>
+<div style={{fontWeight:800,color:'#F5A623',fontSize:13,marginBottom:8}}>What To Tell Her</div>
+<div style={{fontSize:12,color:'#CBD5E1',lineHeight:1.8}}>"By the time the gas station is running and our baby is here, you have the option to never work again. The plan works without your income. Your contribution during the early years makes the ride smoother — but it does not change where we end up. By the time you are 39-40 you will have the option to do whatever you want with your time. That is what I am building for us."</div>
+</div>
+</div>}
+
+{tab==='overview'&&<div className="fi">
+<div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap'}}>
+<Tip color="#F5A623" label="RETIREMENT AGE" value="35"/>
+<Tip color="#22C55E" label="NET WORTH AT 35" value={fmt(d35.nw)}/>
+<Tip color="#00D4C8" label="NET WORTH AT 40" value={fmt(d40.nw)}/>
+<Tip color="#8B5CF6" label="PASSIVE/YR AT 35" value={fmt(d35.tp*12)}/>
+<Tip color="#3B82F6" label="PASSIVE/YR AT 40" value={fmt(d40.tp*12)}/>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16,marginBottom:14}}>
+<div style={{fontWeight:700,color:'#F5A623',marginBottom:14,fontSize:14}}>Complete Financial Journey — Net Worth + Passive Income</div>
+<ResponsiveContainer width="100%" height={270}>
+<AreaChart data={DATA} margin={{top:10,right:20,left:10,bottom:5}}>
+<defs>
+<linearGradient id="ov1" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#22C55E" stopOpacity={0.3}/><stop offset="95%" stopColor="#22C55E" stopOpacity={0}/></linearGradient>
+</defs>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={fmt}/>
+<Tooltip content={<CT/>}/><Legend wrapperStyle={{fontSize:10,color:'#94A3B8'}}/>
+<Area type="monotone" dataKey="nw" name="Net Worth" stroke="#22C55E" fill="url(#ov1)" strokeWidth={2.5}/>
+<Line type="monotone" dataKey="tp" name="Monthly Passive" stroke="#F5A623" strokeWidth={2} dot={false} strokeDasharray="5 5"/>
+</AreaChart>
+</ResponsiveContainer>
+</div>
+<div style={{background:'#0D1B2E',border:'1px solid #1A3355',borderRadius:12,padding:16}}>
+<div style={{fontWeight:700,color:'#00D4C8',marginBottom:14,fontSize:14}}>All Income Streams Over Time</div>
+<ResponsiveContainer width="100%" height={260}>
+<AreaChart data={DATA} margin={{top:10,right:20,left:10,bottom:5}}>
+<defs>
+{[['oa','#00D4C8'],['ob','#F5A623'],['oc','#8B5CF6'],['od','#3B82F6'],['oe','#22C55E']].map(([id,c])=>(
+<linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={c} stopOpacity={0.4}/><stop offset="95%" stopColor={c} stopOpacity={0}/></linearGradient>
+))}
+</defs>
+<CartesianGrid strokeDasharray="3 3" stroke="#1A3355"/>
+<XAxis dataKey="age" stroke="#6B7280" tick={{fill:'#6B7280',fontSize:11}}/>
+<YAxis stroke="#6B7280" tick={{fill:'#6B7280',fontSize:10}} tickFormatter={v=>'$'+v/1000+'K'}/>
+<Tooltip content={<CT/>}/><Legend wrapperStyle={{fontSize:10,color:'#94A3B8'}}/>
+<Area type="monotone" dataKey="eng" name="Engineering" stroke="#00D4C8" fill="url(#oa)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="s1" name="Station 1" stroke="#F5A623" fill="url(#ob)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="s2" name="Station 2" stroke="#8B5CF6" fill="url(#oc)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="rei" name="Real Estate" stroke="#3B82F6" fill="url(#od)" strokeWidth={2} stackId="1"/>
+<Area type="monotone" dataKey="pi" name="Portfolio" stroke="#22C55E" fill="url(#oe)" strokeWidth={2} stackId="1"/>
+</AreaChart>
+</ResponsiveContainer>
+</div>
+</div>}
+
+</div>
+</div>);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
